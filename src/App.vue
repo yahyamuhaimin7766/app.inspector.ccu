@@ -200,6 +200,8 @@ const handleFormSubmit = async (formData) => {
     "Keterangan Defect": formData.ket_defect,
   };
 
+  const previousHistory = [...history.value];
+
   if (isEdit) {
     const idx = history.value.findIndex((h) => getId(h) === targetId);
     if (idx > -1) history.value[idx] = optimisticData;
@@ -207,20 +209,25 @@ const handleFormSubmit = async (formData) => {
     history.value.unshift(optimisticData);
   }
 
-  Swal.fire({ icon: "success", title: "Tersimpan!", timer: 1200, showConfirmButton: false });
-
-  selectedItem.value = null;
-
-  // PERUBAHAN: Tetap di halaman form setelah tombol simpan ditekan
-  currentView.value = "form";
-
-  loading.value = false;
-
   try {
     await submitClaimData(formData, isEdit ? "update" : "insert", targetId);
+
+    selectedItem.value = null;
+    currentView.value = "form";
+
+    Swal.fire({ icon: "success", title: "Tersimpan!", timer: 1200, showConfirmButton: false });
   } catch (err) {
-    console.error("Background sync gagal", err);
-    loadHistory();
+    console.error("Gagal kirim ke database:", err);
+    history.value = previousHistory;
+
+    Swal.fire({
+      icon: "error",
+      title: "Gagal Masuk Database!",
+      text: err.message || "Periksa koneksi internet Anda, lalu coba simpan ulang.",
+      confirmButtonText: "OK",
+    });
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -245,12 +252,13 @@ const handleDelete = async (item) => {
   });
 
   if (confirm.isConfirmed) {
+    const previousHistory = [...history.value];
     history.value = history.value.filter((h) => getId(h) !== idToDelete);
     try {
       await submitClaimData({}, "delete", idToDelete);
     } catch (err) {
-      Swal.fire("Gagal!", "Terjadi kesalahan sinkronisasi server.", "error");
-      loadHistory();
+      history.value = previousHistory;
+      Swal.fire("Gagal!", err.message || "Terjadi kesalahan sinkronisasi server.", "error");
     }
   }
 };

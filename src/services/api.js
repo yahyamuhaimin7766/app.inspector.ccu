@@ -1,14 +1,42 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyl24hE2Fpnc8sw8CJd8YnjemLLhBhGF_W_m__OaIBBdJ1oWKopZ1EZmuEvSwBvyCJo/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxZFnC6Ql0hI7JpN8U1pBVgisE9H1zcx2kbzfqp0QngIWMk7wrJAcgMRWwV-zrX5_OG/exec";
 
 export const submitClaimData = async (data, action = "insert", id = null) => {
+  const payload = JSON.stringify({ ...data, action, id });
+
   try {
     const response = await fetch(SCRIPT_URL, {
       method: "POST",
-      body: JSON.stringify({ ...data, action, id }),
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      },
+      redirect: "follow",
+      body: payload,
     });
-    return await response.json();
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
+    }
+
+    const result = await response.json();
+    if (result && result.status === "error") {
+      throw new Error(result.message || "Server Apps Script menolak data");
+    }
+
+    return result;
   } catch (error) {
-    throw new Error("Koneksi ke server gagal");
+    // Fallback khusus iOS Safari jika redirect 302 Google Apps Script terblokir CORS
+    if (error instanceof TypeError) {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        },
+        body: payload,
+      });
+      return { status: "success", message: "Terkirim via fallback mode" };
+    }
+    throw new Error(error.message || "Koneksi ke server database gagal");
   }
 };
 
