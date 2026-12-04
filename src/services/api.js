@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkLTkiFgoUSiAYY4r2z4uiZlKAGSpJAkAHBi26dZe7_gv3vw5wlcamuETmf2xG4uUd/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyl24hE2Fpnc8sw8CJd8YnjemLLhBhGF_W_m__OaIBBdJ1oWKopZ1EZmuEvSwBvyCJo/exec";
 
 export const submitClaimData = async (data, action = "insert", id = null) => {
   try {
